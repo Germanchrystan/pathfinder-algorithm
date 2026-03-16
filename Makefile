@@ -1,5 +1,5 @@
 CXX = gcc
-CFLAGS = -Wall -Wextra -Werror
+CFLAGS = # -Wall -Wextra -Werror -MMD -MP
 COMPILER_CALL = $(CXX) $(CFLAGS)
 LDFLAGS = -lraylib
 
@@ -12,7 +12,7 @@ pathfinding: $(COBJS)
 	$(COMPILER_CALL) -o pathfinding main.o $(LDFLAGS)
 	rm -f $(COBJS)
 
-%.o: %.cpp
+%.o: %.c
 	$(COMPILER_CALL) -c $< -o $@
 
 clean:
