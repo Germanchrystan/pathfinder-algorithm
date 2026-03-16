@@ -26,7 +26,10 @@ Position playerPos = {4, 4};
 Position lastTargetPos = {0, 0};
 Cell grid[ROWS][COLUMNS];
 Position wallData[] = {
-
+  {1, 1}, {2, 1}, {3, 1}, {4, 1}, {5, 1}, {6, 1}, {7, 1},
+  {1, 2}, {7, 2},
+  {7, 6},
+  {1, 7}, {2, 7}, {3, 7}, {4, 7}, {5, 7}, {6, 7}
 };
 
 void initGrid()
@@ -47,7 +50,7 @@ void initGrid()
   for (int i = 0; i < (int)(sizeof(wallData) / sizeof(Position)); ++i)
   {
     Position data = wallData[i];
-    grid[data.y][data.x].data = 3;
+    grid[data.y][data.x].data = WALL;
   }
   grid[playerPos.y][playerPos.x].data = PLAYER;
 }
@@ -121,7 +124,6 @@ CellList *reconstructPath(Cell *current)
     AddCellToList(path, current);
     current = current->parent;
   }
-  printf("Path size: %d\n", path->size);
   return path;
 }
 
@@ -215,7 +217,7 @@ int main()
           for (int i = 0; i < path->size; ++i)
           {
             Cell *pathCell = path->cell[i];
-            pathCell->data = PATH;
+            turnCellData(pathCell, PATH);
           }
           FreeCellList(path);
         }
