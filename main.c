@@ -1,28 +1,14 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <raylib.h>
+
 #include "cell.h"
-
-#define SCREEN_WIDTH 256 * 4
-#define SCREEN_HEIGHT 240 * 4
-#define CELL_SIZE 32
-#define COLUMNS SCREEN_WIDTH / CELL_SIZE
-#define ROWS SCREEN_HEIGHT / CELL_SIZE
-
-const Color darkGrey = {26, 31, 40, 255};
-const Color green = {47, 230, 23, 255};
-const Color yellow = {237, 234, 4, 255};
-const Color red = {232, 18, 18, 255};
-const Color orange = {226, 116, 17, 255};
-const Color purple = {166, 0, 247, 255};
-const Color cyan = {21, 204, 209, 255};
-const Color blue = {13, 64, 216, 255};
-
-Color colors[] = {darkGrey, green, yellow, red, orange, purple, cyan, blue};
+#include "constants.h"
+#include "structures.h"
+#include "grid.h"
+#include "player.h"
 
 Cell *searchList[ROWS * COLUMNS];
-
-Position playerPos = {4, 4};
 Position lastTargetPos = {0, 0};
 Cell grid[ROWS][COLUMNS];
 Position wallData[] = {
@@ -31,7 +17,6 @@ Position wallData[] = {
   {7, 6},
   {1, 7}, {2, 7}, {3, 7}, {4, 7}, {5, 7}, {6, 7}
 };
-
 void initGrid()
 {
   for (int i = 0; i < ROWS; ++i)
@@ -52,7 +37,6 @@ void initGrid()
     Position data = wallData[i];
     grid[data.y][data.x].data = WALL;
   }
-  grid[playerPos.y][playerPos.x].data = PLAYER;
 }
 
 void resetSearchData()
@@ -87,29 +71,24 @@ void drawGrid()
           CELL_SIZE - 1,
           CELL_SIZE - 1,
           colors[cell->data]);
-      if (cell->data == 0 &&
-          !(lastTargetPos.x == j && lastTargetPos.y == i) &&
-          !(playerPos.x == j && playerPos.y == i))
-      {
-        DrawText(TextFormat("%d", cell->G), j * CELL_SIZE + 10, i * CELL_SIZE + 10, 15, BLACK);
-      }
+      // if (cell->data == 0 &&
+      //     !(lastTargetPos.x == j && lastTargetPos.y == i))
+          
+      // {
+      //   DrawText(TextFormat("%d", cell->G), j * CELL_SIZE + 10, i * CELL_SIZE + 10, 15, BLACK);
+      // }
     }
   }
 }
 
-int getCellDistance(Cell *a, Cell *b)
-{
-  return abs(a->col - b->col) + abs(a->row - b->row);
-}
-
-void updateCellPathValues()
+void updateCellPathValues(Player *player)
 {
   for (int i = 0; i < ROWS; ++i)
   {
     for (int j = 0; j < COLUMNS; ++j)
     {
       Cell *cell = &grid[i][j];
-      cell->G = abs(playerPos.x - j) + abs(playerPos.y - i);
+      cell->G = abs((int)(player->x) - j) + abs((int)(player->y) - i);
       cell->H = abs(lastTargetPos.x - j) + abs(lastTargetPos.y - i);
       cell->F = cell->G + cell->H;
     }
@@ -124,23 +103,30 @@ CellList *reconstructPath(Cell *current)
     AddCellToList(path, current);
     current = current->parent;
   }
+  // Reverse the path
+  for (int i = 0; i < path->size / 2; ++i)
+  {
+    Cell *temp = path->cell[i];
+    path->cell[i] = path->cell[path->size - i - 1];
+    path->cell[path->size - i - 1] = temp;
+  }
   return path;
 }
 
-CellList *search()
+CellList *search(Player *player)
 {
   resetSearchData();
-  Cell *startCell = &grid[playerPos.y][playerPos.x];
+  Cell *startCell = &grid[(int)(player->y)][(int)(player->x)];
 
   startCell->G = 999; // COLUMNS * ROWS;
-  startCell->H = abs(lastTargetPos.x - playerPos.x) + abs(lastTargetPos.y - playerPos.y);
+  startCell->H = abs(lastTargetPos.x - (int)(player->x)) + abs(lastTargetPos.y - (int)(player->y));
   startCell->F = startCell->G + startCell->H;
 
   CellList *openList = CreateCellList(10, startCell);
   CellList *closedList = CreateCellList(10, NULL);
   startCell->parent = NULL;
   AddCellToList(openList, startCell);
-  updateCellPathValues();
+  updateCellPathValues(player);
   while (openList->size > 0)
   {
     sortList(openList);
@@ -181,7 +167,7 @@ CellList *search()
       neighbor->G = tentativeG;
       neighbor->H = abs(lastTargetPos.x - neighbor->col) + abs(lastTargetPos.y - neighbor->row);
       neighbor->F = neighbor->G + neighbor->H;
-      turnCellData(neighbor, OPEN);
+      // turnCellData(neighbor, OPEN);
     }
   }
 
@@ -194,11 +180,15 @@ int main()
 {
   InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "Pathfinder");
   SetTargetFPS(60);
+  CellList *path = NULL;
+  Player player;
+  initPlayer(&player, 4, 4);
   initGrid();
+  float dt;
   while (!WindowShouldClose())
   {
     // Update
-
+    dt = GetFrameTime();
     if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
     {
       Vector2 mousePos = GetMousePosition();
@@ -211,24 +201,28 @@ int main()
         cell->data = TARGET;
         lastTargetPos = (Position){col, row};
         
-        CellList *path = search();
-        if (path != NULL)
-        {
-          for (int i = 0; i < path->size; ++i)
-          {
-            Cell *pathCell = path->cell[i];
-            turnCellData(pathCell, PATH);
-          }
-          FreeCellList(path);
-        }
+        // path = search(&player);
+        // if (path != NULL)
+        // {
+        //   for (int i = 0; i < path->size; ++i)
+        //   {
+        //     Cell *pathCell = path->cell[i];
+        //     turnCellData(pathCell, PATH);
+        //   }
+        //   FreeCellList(path);
+        // }
+        setPlayerPath(&player, search(&player));
       }
     }
+    updatePlayer(&player, dt); // Update player immediately after setting path
     // Draw
     BeginDrawing();
     ClearBackground(BLACK);
     drawGrid();
+    drawPlayer(&player);
     EndDrawing();
   }
-
+  if (path != NULL) FreeCellList(path);
+  path = NULL;
   return 0;
 }

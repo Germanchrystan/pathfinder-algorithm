@@ -9,7 +9,7 @@ COBJS = $(patsubst %.c, %.o, $(CSOURCES))
 all: pathfinding
 
 pathfinding: $(COBJS)
-	$(COMPILER_CALL) -o pathfinding main.o $(LDFLAGS)
+	$(COMPILER_CALL) -o pathfinding $(COBJS) $(LDFLAGS)
 	rm -f $(COBJS)
 
 %.o: %.c
