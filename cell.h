@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdlib.h>
+#include <stdbool.h>
 
 #define EMPTY 0
 #define PLAYER 1
@@ -17,7 +18,7 @@ typedef struct cell
   int G; // Distance from player
   int H; // Distance from target
   int F; // G + H
-  int data; // 0 = empty, 1 = wall, 2 = player, 3 = target, 4 = open, 5 = closed, 6 = path
+  bool solid;
   struct cell *parent;
 } Cell;
 

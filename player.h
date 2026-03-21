@@ -8,7 +8,6 @@ typedef struct player
   int status;
   float speed;
   CellList* path; // This can be expanded to hold the player's path
-  float acc;
 } Player;
 
 void initPlayer(Player *player, int x, int y);

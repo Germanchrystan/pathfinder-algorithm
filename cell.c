@@ -71,14 +71,6 @@ int IsCellInList(CellList *list, Cell *cell)
   return 0;
 }
 
-void turnCellData(Cell *cell, int newData)
-{
-  if (cell == NULL) return;
-  if (cell->data == TARGET || cell->data == PLAYER) return;
-  
-  cell->data = newData;
-}
-
 int getCellDistance(Cell *a, Cell *b)
 {
   return abs(a->col - b->col) + abs(a->row - b->row);

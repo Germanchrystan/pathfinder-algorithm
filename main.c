@@ -56,13 +56,13 @@ void initGrid()
       cell->G = 0;
       cell->H = 0;
       cell->F = 0;
-      cell->data = 0;
+      cell->solid = false;
     }
   }
   for (int i = 0; i < (int)(sizeof(wallData) / sizeof(Position)); ++i)
   {
     Position data = wallData[i];
-    grid[data.y][data.x].data = WALL;
+    grid[data.row][data.col].solid = true;
   }
 }
 
@@ -73,10 +73,6 @@ void resetSearchData()
     for (int j = 0; j < COLUMNS; ++j)
     {
       Cell *cell = &grid[i][j];
-      if (cell->data == OPEN || cell->data == CLOSED || cell->data == PATH)
-      {
-        cell->data = EMPTY;
-      }
       cell->G = 0;
       cell->H = 0;
       cell->F = 0;
@@ -97,13 +93,7 @@ void drawGrid()
           i * CELL_SIZE + 1,
           CELL_SIZE - 1,
           CELL_SIZE - 1,
-          colors[cell->data]);
-      // if (cell->data == 0 &&
-      //     !(lastTargetPos.x == j && lastTargetPos.y == i))
-          
-      // {
-      //   DrawText(TextFormat("%d", cell->G), j * CELL_SIZE + 10, i * CELL_SIZE + 10, 15, BLACK);
-      // }
+          colors[cell->solid]);
     }
   }
 }
@@ -116,7 +106,7 @@ void updateCellPathValues(Player *player)
     {
       Cell *cell = &grid[i][j];
       cell->G = abs((int)(player->x) - j) + abs((int)(player->y) - i);
-      cell->H = abs(lastTargetPos.x - j) + abs(lastTargetPos.y - i);
+      cell->H = abs(lastTargetPos.col - j) + abs(lastTargetPos.row - i);
       cell->F = cell->G + cell->H;
     }
   }
@@ -140,24 +130,54 @@ CellList *reconstructPath(Cell *current)
   return path;
 }
 
-Position defineNewTargetPosition(int col, int row)
+Position defineNewTargetPosition(int col, int row, Player *player)
 {
+  bool isValidPosition = false;
   Position newPos = {col, row};
-  // bool newPosDe
-  Cell *closestCell = &grid[row][col];
-   Cell *neighbors[] = {
-        (closestCell->col > 0) ? &grid[closestCell->row][closestCell->col - 1] : NULL,
-        (closestCell->row > 0) ? &grid[closestCell->row - 1][closestCell->col] : NULL,
-        (closestCell->col < COLUMNS - 1) ? &grid[closestCell->row][closestCell->col + 1] : NULL,
-        (closestCell->row < ROWS - 1) ? &grid[closestCell->row + 1][closestCell->col] : NULL};
-  for (int i = 0; i < 4; ++i)
-  {
-    if (neighbors[i] != NULL && neighbors[i]->data != WALL)
+  while(!isValidPosition)
+  { 
+    bool isPosSolid = grid[newPos.row][newPos.col].solid;
+    Cell *leftNeighbor = (newPos.col > 0) ? &grid[newPos.row][newPos.col - 1] : NULL;
+    Cell *topNeighbor = (newPos.row > 0) ? &grid[newPos.row - 1][newPos.col] : NULL;
+    Cell *rightNeighbor = (newPos.col < COLUMNS - 1) ? &grid[newPos.row][newPos.col + 1] : NULL;
+    Cell *bottomNeighbor = (newPos.row < ROWS - 1) ? &grid[newPos.row + 1][newPos.col] : NULL;
+    Cell *neighbors[] = {leftNeighbor, topNeighbor, rightNeighbor, bottomNeighbor};
+      
+    for (int i = 0; i < 4; ++i)
     {
-      return (Position){neighbors[i]->col, neighbors[i]->row};
+      if (neighbors[i] != NULL)
+      {
+        neighbors[i]->G = abs((int)(player->x) - neighbors[i]->col) + abs((int)(player->y) - neighbors[i]->row);
+
+        if (!neighbors[i]->solid && !isPosSolid)
+        {
+          isValidPosition = true;
+        }
+      } 
+    }
+
+    if (!isValidPosition)
+    {
+      for (int i = 0; i < 4; ++i)
+      {
+        if (neighbors[i] == NULL) continue;
+        for (int j = 0; j < 4; ++j)
+        {
+          if (neighbors[j] != NULL && neighbors[i]->G < neighbors[j]->G)
+          {
+            Cell *temp = neighbors[i];
+            neighbors[i] = neighbors[j];
+            neighbors[j] = temp;
+          }
+        }
+      }
+
+      newPos.col = neighbors[0]->col;
+      newPos.row = neighbors[0]->row;
     }
   }
 
+  return newPos;
 }
 
 CellList *search(Player *player)
@@ -166,7 +186,7 @@ CellList *search(Player *player)
   Cell *startCell = &grid[(int)(player->y)][(int)(player->x)];
 
   startCell->G = 999; // COLUMNS * ROWS;
-  startCell->H = abs(lastTargetPos.x - (int)(player->x)) + abs(lastTargetPos.y - (int)(player->y));
+  startCell->H = abs(lastTargetPos.col - (int)(player->x)) + abs(lastTargetPos.row - (int)(player->y));
   startCell->F = startCell->G + startCell->H;
 
   CellList *openList = CreateCellList(10, startCell);
@@ -178,7 +198,7 @@ CellList *search(Player *player)
   {
     sortList(openList);
     Cell *closestCell = openList->cell[0];
-    if (closestCell->col == lastTargetPos.x && closestCell->row == lastTargetPos.y)
+    if (closestCell->col == lastTargetPos.col && closestCell->row == lastTargetPos.row)
     {
       CellList *path = reconstructPath(closestCell);
       FreeCellList(openList);
@@ -198,7 +218,7 @@ CellList *search(Player *player)
     for (int i = 0; i < 4; ++i)
     {
       Cell *neighbor = neighbors[i];
-      if (neighbor == NULL || neighbor->data == WALL || IsCellInList(closedList, neighbor))
+      if (neighbor == NULL || neighbor->solid || IsCellInList(closedList, neighbor))
         continue;
         
       int tentativeG = closestCell->G + getCellDistance(closestCell, neighbor);
@@ -212,7 +232,7 @@ CellList *search(Player *player)
 
       neighbor->parent = closestCell;
       neighbor->G = tentativeG;
-      neighbor->H = abs(lastTargetPos.x - neighbor->col) + abs(lastTargetPos.y - neighbor->row);
+      neighbor->H = abs(lastTargetPos.col - neighbor->col) + abs(lastTargetPos.row - neighbor->row);
       neighbor->F = neighbor->G + neighbor->H;
     }
   }
@@ -243,20 +263,8 @@ int main()
 
       if (col >= 0 && col < COLUMNS && row >= 0 && row < ROWS)
       {
-        Position newTargetPos = defineNewTargetPosition(col, row);
-        Cell *cell = &grid[row][col];
-        lastTargetPos = (Position){col, row};
-        
-        // path = search(&player);
-        // if (path != NULL)
-        // {
-        //   for (int i = 0; i < path->size; ++i)
-        //   {
-        //     Cell *pathCell = path->cell[i];
-        //     turnCellData(pathCell, PATH);
-        //   }
-        //   FreeCellList(path);
-        // }
+        Position newTargetPos = defineNewTargetPosition(col, row, &player);
+        lastTargetPos = newTargetPos;
         setPlayerPath(&player, search(&player));
       }
     }

@@ -2,6 +2,6 @@
 
 typedef struct vector2
 {
-  int x;
-  int y;
+  int col;
+  int row;
 } Position;
