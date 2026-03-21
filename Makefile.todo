@@ -1,0 +1,61 @@
+.PHONY: todo player-float-pos accumulator-option path-ownership reverse-path replan-policy snap-clamp tests notes
+
+# Makefile-style TODO for implementing smooth player movement and path ownership
+# Run `make -f Makefile.todo todo` to list tasks.
+
+todo:
+	@echo "Pathfinding & Player Movement TODOs:"
+	@echo "  - player-float-pos     : Add float world pos (px,py) and use for movement"
+	@echo "  - accumulator-option   : Alternative: add float accumulator for integer coords"
+	@echo "  - path-ownership       : Player owns path snapshot (Positions) and lifecycle"
+	@echo "  - reverse-path         : Ensure reconstructPath returns start->target order"
+	@echo "  - replan-policy        : Decide when to replan (on obstacle change, on arrival, periodic)"
+	@echo "  - snap-clamp           : Clamp movement each frame and snap on arrival to avoid jitter"
+	@echo "  - tests                : Add simple runtime tests and visual checks"
+	@echo "  - notes                : Implementation notes and tips"
+
+player-float-pos:
+	@echo "Goal: add float px,py to Player and use them for smooth movement."
+	@echo "Checklist:"
+	@echo "  1) Add `float px, py;` to `Player` struct. Initialize px= x, py= y in initPlayer."
+	@echo "  2) Update drawPlayer to use px,py for rendering. Keep integer x,y for grid indices."
+	@echo "  3) In updatePlayer, compute step = speed * deltaTime, move px/py toward nextCell, clamp by remaining distance, snap when reached, then update integer x,y and pop path node."
+
+accumulator-option:
+	@echo "Alternative: keep integer x,y and a float accumulator `float moveAcc;` per axis or scalar."
+	@echo "Checklist:"
+	@echo "  1) Add moveAcc to Player. Each frame do moveAcc += speed * deltaTime; when moveAcc >= 1.0, advance integer coordinates by floor(moveAcc) and moveAcc -= floor(moveAcc)."
+	@echo "  2) Use this if you prefer to avoid changing Player layout to floats.
+
+path-ownership:
+	@echo "Make the Player own an immutable snapshot of the path (array of Positions)."
+	@echo "Checklist:"
+	@echo "  1) Pathfinder returns an owned snapshot (Positions + length) or a `CellList` of pointers; document who frees it."
+	@echo "  2) Player receives the snapshot via setPlayerPath(), takes ownership, frees previous path on swap."
+	@echo "  3) Prefer Position array instead of Cell pointers to avoid alias/dangling pointers into grid structures."
+
+reverse-path:
+	@echo "Ensure the path is start->target order before handing to Player."
+	@echo "Options: reverse in reconstructPath(), build into stack then pop into list, or have player iterate backwards. Prefer reversing once in reconstructPath."
+
+replan-policy:
+	@echo "Decide when to replan and how to trigger it."
+	@echo "Common policies: on target change, on obstacle change, periodic (every N seconds), or when path is blocked."
+	@echo "Consider lightweight checks: if next cell becomes WALL, trigger immediate replan."
+
+snap-clamp:
+	@echo "Avoid jitter: each frame compute step = speed * dt; compute remainingDistance; if remainingDistance <= step + eps then snap; else move by (dx/dist)*step."
+	@echo "Use eps ~ 1e-4 or step + tiny margin. Always snap to exact target to avoid float drift."
+
+tests:
+	@echo "Add simple tests/visual checks:"
+	@echo "  - click target and verify player follows path smoothly"
+	@echo "  - test different speeds and deltaTime variations"
+	@echo "  - test replan on dynamic obstacle insertion"
+
+notes:
+	@echo "Implementation tips:"
+	@echo "  - Use squared distance to avoid sqrt when comparing to step*step."
+	@echo "  - Keep logical grid indices separate from render coordinates."
+	@echo "  - Document ownership: who frees path snapshots."
+	@echo "  - Update Makefile to compile new .c files (cell.c, constants.c, player.c)."

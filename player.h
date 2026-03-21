@@ -3,8 +3,8 @@
 
 typedef struct player
 {
-  int x;
-  int y;
+  float x;
+  float y;
   int status;
   float speed;
   CellList* path; // This can be expanded to hold the player's path
